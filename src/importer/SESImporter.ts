@@ -45,7 +45,7 @@ export class SESImporter {
 	 * @param sesBase64 - Base64 编码的 SES 文件内容
 	 * @returns 数据是否有效
 	 */
-	static isValidSesData(sesBase64: string): boolean {
+	static isValidSesData(sesBase64: unknown): sesBase64 is string {
 		if (!sesBase64 || typeof sesBase64 !== 'string') {
 			return false;
 		}
@@ -54,7 +54,29 @@ export class SESImporter {
 			// 尝试解码 Base64
 			const decoded = atob(sesBase64);
 			// SES 文件应该以 (session 开头
-			return decoded.trim().startsWith('(session');
+			const ses = decoded.trim();
+			if (!/^\(session\s/.test(ses)) return false;
+
+			// Reject a truncated or concatenated session before it can replace any routes.
+			// Parentheses in quoted identifiers are data, not expression delimiters.
+			let depth = 0;
+			let quoted = false;
+			let escaped = false;
+			for (let i = 0; i < ses.length; i++) {
+				const ch = ses[i];
+				if (quoted) {
+					if (escaped) escaped = false;
+					else if (ch === '\\') escaped = true;
+					else if (ch === '"') quoted = false;
+				} else if (ch === '"') {
+					quoted = true;
+				} else if (ch === '(') {
+					depth++;
+				} else if (ch === ')' && --depth === 0) {
+					return i === ses.length - 1;
+				}
+			}
+			return false;
 		} catch {
 			return false;
 		}
