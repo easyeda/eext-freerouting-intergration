@@ -161,14 +161,19 @@ export class FreeRoutingRouter {
 				this.onLog?.(`${t('Stats: nets ')}${nets}${t(' routed | vias ')}${vias}${t(' traces ')}${traces}`, 'info');
 
 				const output = await withTimeout(FreeRoutingAPI.getJobOutput(job.id), RESULT_TIMEOUT, t('Timed out while fetching routing results'));
+				const sesData = output?.data;
+				if (!SESImporter.isValidSesData(sesData)) {
+					this.onLog?.(t('SES import failed'), 'error');
+					return { success: false };
+				}
 
 				this.onLog?.(t('Importing final results...'), 'info');
 				this.onProgress?.({ stage: '', percentage: 97, message: t('Importing final results...') });
 				await eda.pcb_Document.startCalculatingRatline();
 				await deletePrimitives(await collectRouteIds());
-				const filename = output.filename || 'routing_result.ses';
+				const filename = output?.filename || 'routing_result.ses';
 				const success = await withTimeout(
-					SESImporter.import(output.data, filename),
+					SESImporter.import(sesData, filename),
 					IMPORT_TIMEOUT,
 					t('Timed out while importing routing results'),
 				);
@@ -362,7 +367,7 @@ export class FreeRoutingRouter {
 								resolve('CANCELLED');
 								return;
 							}
-							if (partial && partial.data) {
+							if (partial && SESImporter.isValidSesData(partial.data)) {
 								this.onLog?.(t('Updating preview...'), 'info');
 								await deletePrimitives(await collectRouteIds());
 								const filename = partial.filename || dsnFilename.replace(/\.dsn$/i, '.ses');

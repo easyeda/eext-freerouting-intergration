@@ -1,0 +1,51 @@
+(session "locked-trace"
+  (base_design "locked-trace")
+  (placement
+    (resolution mm 1000)
+    (component "TEST_PAD"
+      (place P1 5000 21000 front 0)
+      (place P2 35000 21000 front 0)
+      (place P3 6000 8000 front 0)
+      (place P4 34000 8000 front 0)
+    )
+  )
+  (was_is
+  )
+  (routes 
+    (resolution mm 1000)
+    (parser
+      (host_cad Synthetic)
+      (host_version "1.0")
+    )
+    (library_out 
+      (padstack VIA
+        (shape
+          (circle F.Cu 650 0 0)
+        )
+        (shape
+          (circle B.Cu 650 0 0)
+        )
+        (attach off)
+      )
+    )
+    (network_out 
+      (net LOCKED
+        (wire
+          (path F.Cu 250
+            5000 21000
+            35000 21000
+          )
+          (type protect)
+        )
+      )
+      (net SIGNAL
+        (wire
+          (path F.Cu 250
+            34000 8000
+            6000 8000
+          )
+        )
+      )
+    )
+  )
+)
