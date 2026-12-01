@@ -6,6 +6,7 @@
 /coverage/
 /node_modules/
 /src/
+/tests/
 /.editorconfig
 /.eslintcache
 /.eslintrc.js
