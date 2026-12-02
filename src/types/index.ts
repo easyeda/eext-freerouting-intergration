@@ -25,8 +25,8 @@ export const HEALTH_CHECK_MAX_RETRIES = 30;
  * 高级路由器设置
  */
 export interface RouterSettings {
-	/** 过孔成本 (默认: 50) */
-	via_costs: number;
+	/** 过孔成本（未指定则沿用路由器设置） */
+	via_costs?: number;
 	/** 最大线程数 (默认: 4) */
 	max_threads: number;
 	/** 改进阈值 (默认: 0) */
@@ -221,7 +221,6 @@ export interface ExtensionMessage {
  * 默认路由器设置
  */
 export const DEFAULT_ROUTER_SETTINGS: RouterSettings = {
-	via_costs: 50,
 	max_threads: 4,
 	improvement_threshold: 0,
 	trace_pull_tight_accuracy: 500,

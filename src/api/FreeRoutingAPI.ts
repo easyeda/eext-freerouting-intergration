@@ -3,6 +3,8 @@
  */
 import { API_BASE_URL, JobLogEntry, JobOutputResponse, JobResponse, RouterSettings, SessionResponse, SystemStatusResponse } from '../types';
 
+type JobSettings = Partial<Omit<RouterSettings, 'via_costs'>> & { max_passes: number; scoring?: { via_costs: number } };
+
 async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
 	const url = `${API_BASE_URL}${path}`;
 	const data = body ? JSON.stringify(body) : undefined;
@@ -59,7 +61,7 @@ export class FreeRoutingAPI {
 		return request('POST', '/jobs/enqueue', { session_id: sessionId, name, priority: 'NORMAL' });
 	}
 
-	static updateSettings(jobId: string, settings: Partial<RouterSettings> & { max_passes?: number }): Promise<void> {
+	static updateSettings(jobId: string, settings: JobSettings): Promise<void> {
 		return request('POST', `/jobs/${jobId}/settings`, settings);
 	}
 

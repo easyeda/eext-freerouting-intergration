@@ -76,7 +76,7 @@
 	"External interaction permission is not enabled. Please go to: Advanced -> Extension Manager -> FreeRouting -> Settings, enable \"Allow External Interaction\" and retry": "未开启扩展的“外部交互”权限，请前往：高级 -> 扩展管理器 -> FreeRouting -> 配置，开启“允许外部交互”后重试",
 	"FreeRouting Service Not Running": "FreeRouting 服务未启动",
 	"max_passes_label": "最大轮数 (max_passes) <span class=\"param-help\" title=\"布线迭代次数\">ⓘ</span>",
-	"via_costs_label": "过孔成本 (via_costs) <span class=\"param-help\" title=\"过孔的成本权重，越高越少使用过孔\">ⓘ</span>",
+	"via_costs_label": "过孔成本 (via_costs) <span class=\"param-help\" title=\"留空沿用路由器设置；数值越高越倾向少用过孔\">ⓘ</span>",
 	"max_threads_label": "最大线程数 (max_threads) <span class=\"param-help\" title=\"并行布线的线程数\">ⓘ</span>",
 	"improvement_threshold_label": "改进阈值 (improvement_threshold) <span class=\"param-help\" title=\"控制停止条件，0 表示完全布线\">ⓘ</span>",
 	"trace_pull_tight_label": "拉紧精度 (trace_pull_tight_accuracy) <span class=\"param-help\" title=\"走线拉紧的精度\">ⓘ</span>",

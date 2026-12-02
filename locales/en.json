@@ -76,7 +76,7 @@
 	"External interaction permission is not enabled. Please go to: Advanced -> Extension Manager -> FreeRouting -> Settings, enable \"Allow External Interaction\" and retry": "External interaction permission is not enabled. Please go to: Advanced -> Extension Manager -> FreeRouting -> Settings, enable \"Allow External Interaction\" and retry",
 	"FreeRouting Service Not Running": "FreeRouting Service Not Running",
 	"max_passes_label": "Max Passes (max_passes) <span class=\"param-help\" title=\"Routing iteration count\">ⓘ</span>",
-	"via_costs_label": "Via Cost (via_costs) <span class=\"param-help\" title=\"Cost weight for vias, higher = fewer vias\">ⓘ</span>",
+	"via_costs_label": "Via Cost (via_costs) <span class=\"param-help\" title=\"Leave blank to inherit router settings; a higher cost discourages vias\">ⓘ</span>",
 	"max_threads_label": "Max Threads (max_threads) <span class=\"param-help\" title=\"Number of threads for parallel routing\">ⓘ</span>",
 	"improvement_threshold_label": "Improvement Threshold <span class=\"param-help\" title=\"Stop condition, 0 = complete routing\">ⓘ</span>",
 	"trace_pull_tight_label": "Trace Pull Tight Accuracy <span class=\"param-help\" title=\"Accuracy for trace pull-tight optimization\">ⓘ</span>",
