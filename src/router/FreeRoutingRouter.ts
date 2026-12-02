@@ -5,7 +5,8 @@
 import { FreeRoutingAPI } from '../api/FreeRoutingAPI';
 import { SESImporter } from '../importer/SESImporter';
 import { JobState, POLL_INTERVAL, PREVIEW_INTERVAL, RoutingOptions, RoutingProgress, RoutingStatistics } from '../types';
-import { fileToBase64 } from '../utils/base64';
+import { base64ToUtf8, fileToBase64, utf8ToBase64 } from '../utils/base64';
+import { rewriteProtectedWiringToFix } from '../utils/specctra';
 import { t } from '../utils/toast';
 
 export type ProgressCallback = (progress: RoutingProgress) => void;
@@ -51,6 +52,41 @@ interface PrimitiveSnapshot {
 	viaIds: string[];
 }
 
+interface PrimitiveSets {
+	lineIds: Set<string>;
+	arcIds: Set<string>;
+	viaIds: Set<string>;
+}
+
+const EMPTY_PRIMITIVE_SETS: PrimitiveSets = {
+	lineIds: new Set(),
+	arcIds: new Set(),
+	viaIds: new Set(),
+};
+
+function toPrimitiveSets(snapshot: PrimitiveSnapshot): PrimitiveSets {
+	return {
+		lineIds: new Set(snapshot.lineIds),
+		arcIds: new Set(snapshot.arcIds),
+		viaIds: new Set(snapshot.viaIds),
+	};
+}
+
+function diffSnapshot(current: PrimitiveSnapshot, preserved: PrimitiveSets): PrimitiveSnapshot {
+	return {
+		lineIds: current.lineIds.filter((id) => !preserved.lineIds.has(id)),
+		arcIds: current.arcIds.filter((id) => !preserved.arcIds.has(id)),
+		viaIds: current.viaIds.filter((id) => !preserved.viaIds.has(id)),
+	};
+}
+
+function rewriteDsnBase64(dsnBase64: string): string {
+	if (!dsnBase64) return dsnBase64;
+	const dsnText = base64ToUtf8(dsnBase64);
+	const fixedDsn = rewriteProtectedWiringToFix(dsnText);
+	return fixedDsn === dsnText ? dsnBase64 : utf8ToBase64(fixedDsn);
+}
+
 async function collectRouteIds(): Promise<PrimitiveSnapshot> {
 	const lineIds = await eda.pcb_PrimitiveLine.getAllPrimitiveId(undefined, undefined, false);
 	const arcIds = await eda.pcb_PrimitiveArc.getAllPrimitiveId(undefined, undefined, false);
@@ -92,6 +128,11 @@ export class FreeRoutingRouter {
 		try {
 			this.checkCancelled();
 
+			const preserveExisting = options.preserveExistingRouting !== false;
+			if (!preserveExisting) {
+				await deletePrimitives(await collectRouteIds());
+			}
+
 			this.onLog?.(t('Getting DSN file...'), 'info');
 			const dsnFile = await withTimeout(
 				eda.pcb_ManufactureData.getDsnFile('design.dsn'),
@@ -107,7 +148,8 @@ export class FreeRoutingRouter {
 			this.checkCancelled();
 
 			this.onLog?.(t('Encoding DSN file...'), 'info');
-			const dsnBase64 = await withTimeout(fileToBase64(dsnFile), REQUEST_TIMEOUT, t('Timed out while encoding DSN file'));
+			const rawDsnBase64 = await withTimeout(fileToBase64(dsnFile), REQUEST_TIMEOUT, t('Timed out while encoding DSN file'));
+			const dsnBase64 = rewriteDsnBase64(rawDsnBase64);
 
 			this.checkCancelled();
 
@@ -140,11 +182,13 @@ export class FreeRoutingRouter {
 
 			this.checkCancelled();
 
+			const preservedIds = preserveExisting ? toPrimitiveSets(await collectRouteIds()) : EMPTY_PRIMITIVE_SETS;
+
 			this.onLog?.(t('Starting routing...'), 'info');
 			await FreeRoutingAPI.startJob(job.id);
 			this.onLog?.(t('Routing started!'), 'success');
 
-			const finalState = await this.pollProgress(job.id, dsnFilename, options.maxPasses);
+			const finalState = await this.pollProgress(job.id, dsnFilename, options.maxPasses, 0, preservedIds);
 
 			if (finalState === 'COMPLETED') {
 				this.onLog?.(t('Routing complete, fetching results...'), 'success');
@@ -162,8 +206,8 @@ export class FreeRoutingRouter {
 				this.onLog?.(`${t('Stats: nets ')}${nets}${t(' routed | vias ')}${vias}${t(' traces ')}${traces}`, 'info');
 
 				const output = await withTimeout(FreeRoutingAPI.getJobOutput(job.id), RESULT_TIMEOUT, t('Timed out while fetching routing results'));
-				const sesData = output?.data;
-				if (!SESImporter.isValidSesData(sesData)) {
+				const prepared = SESImporter.prepareSesForImport(output?.data);
+				if (!prepared) {
 					this.onLog?.(t('SES import failed'), 'error');
 					return { success: false };
 				}
@@ -171,13 +215,7 @@ export class FreeRoutingRouter {
 				this.onLog?.(t('Importing final results...'), 'info');
 				this.onProgress?.({ stage: '', percentage: 97, message: t('Importing final results...') });
 				await eda.pcb_Document.startCalculatingRatline();
-				await deletePrimitives(await collectRouteIds());
-				const filename = output?.filename || 'routing_result.ses';
-				const success = await withTimeout(
-					SESImporter.import(sesData, filename),
-					IMPORT_TIMEOUT,
-					t('Timed out while importing routing results'),
-				);
+				const success = await this.importPreparedSes(prepared, output?.filename || 'routing_result.ses', preservedIds);
 				if (success) {
 					this.onLog?.(t('SES file imported'), 'success');
 					if (!options.skipDrc) {
@@ -214,7 +252,13 @@ export class FreeRoutingRouter {
 		if (this.cancelled) throw new Error('布线已取消');
 	}
 
-	private pollProgress(jobId: string, dsnFilename: string, maxPasses: number, totalConnections = 0): Promise<JobState> {
+	private pollProgress(
+		jobId: string,
+		dsnFilename: string,
+		maxPasses: number,
+		totalConnections = 0,
+		preservedIds: PrimitiveSets = EMPTY_PRIMITIVE_SETS,
+	): Promise<JobState> {
 		return new Promise((resolve) => {
 			this.pollResolve = resolve;
 			const TERMINAL_STATES: JobState[] = ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT', 'TERMINATED'];
@@ -368,11 +412,12 @@ export class FreeRoutingRouter {
 								resolve('CANCELLED');
 								return;
 							}
-							if (partial && SESImporter.isValidSesData(partial.data)) {
+							const prepared = partial ? SESImporter.prepareSesForImport(partial.data) : null;
+							if (prepared && prepared.hasRoutes) {
 								this.onLog?.(t('Updating preview...'), 'info');
-								await deletePrimitives(await collectRouteIds());
-								const filename = partial.filename || dsnFilename.replace(/\.dsn$/i, '.ses');
-								await SESImporter.import(partial.data, filename);
+								await deletePrimitives(diffSnapshot(await collectRouteIds(), preservedIds));
+								const filename = partial?.filename || dsnFilename.replace(/\.dsn$/i, '.ses');
+								await SESImporter.import(prepared.sesBase64, filename);
 								// 预览导入会触发 EDA 自己的导入进度条，结束后清掉，避免残留 67%
 								try {
 									eda.sys_LoadingAndProgressBar.destroyProgressBar();
@@ -421,6 +466,16 @@ export class FreeRoutingRouter {
 		if (this.currentJobId) {
 			FreeRoutingAPI.cancelJob(this.currentJobId).catch(() => {});
 		}
+	}
+
+	private async importPreparedSes(
+		prepared: { sesBase64: string; hasRoutes: boolean },
+		filename: string,
+		preservedIds: PrimitiveSets,
+	): Promise<boolean> {
+		if (!prepared.hasRoutes) return true;
+		await deletePrimitives(diffSnapshot(await collectRouteIds(), preservedIds));
+		return withTimeout(SESImporter.import(prepared.sesBase64, filename), IMPORT_TIMEOUT, t('Timed out while importing routing results'));
 	}
 
 	private cleanup(): void {

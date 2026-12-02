@@ -49,6 +49,8 @@ export interface RoutingOptions {
 	maxPasses: number;
 	/** 启用 JLCEDA 层名转换 */
 	enableJlcPostprocess: boolean;
+	/** 保留已有布线（仅布线未连接网络，默认 true） */
+	preserveExistingRouting?: boolean;
 	/** 跳过 DRC 检查 */
 	skipDrc?: boolean;
 	/** 高级路由器设置 (可选) */
@@ -235,6 +237,7 @@ export const DEFAULT_ROUTER_SETTINGS: RouterSettings = {
 export const QUICK_ROUTE_OPTIONS: RoutingOptions = {
 	maxPasses: 50,
 	enableJlcPostprocess: true,
+	preserveExistingRouting: true,
 	routerSettings: {
 		...DEFAULT_ROUTER_SETTINGS,
 		improvement_threshold: 0.1,
@@ -247,6 +250,7 @@ export const QUICK_ROUTE_OPTIONS: RoutingOptions = {
 export const CUSTOM_ROUTE_DEFAULT_OPTIONS: RoutingOptions = {
 	maxPasses: 100,
 	enableJlcPostprocess: true,
+	preserveExistingRouting: true,
 };
 
 /**

@@ -351,6 +351,7 @@ async function handleIframeMessage(message: CustomIframeMessage): Promise<void> 
 				const opts: RoutingOptions = {
 					maxPasses: message.options.maxPasses,
 					enableJlcPostprocess: message.options.enableJlcPostprocess ?? true,
+					preserveExistingRouting: message.options.preserveExistingRouting ?? true,
 					routerSettings: message.options.routerSettings,
 				};
 				const autoDrc = message.options.autoDrc !== false;
