@@ -124,11 +124,12 @@ export class FreeRoutingRouter {
 
 			this.checkCancelled();
 
-			const settings: Record<string, unknown> = { max_passes: options.maxPasses };
-			if (options.routerSettings) {
-				Object.assign(settings, options.routerSettings);
-			}
-			await FreeRoutingAPI.updateSettings(job.id, settings as any);
+			const { via_costs, ...routerSettings } = options.routerSettings ?? {};
+			await FreeRoutingAPI.updateSettings(job.id, {
+				max_passes: options.maxPasses,
+				...routerSettings,
+				...(via_costs !== undefined ? { scoring: { via_costs } } : {}),
+			});
 			this.onLog?.(`${t('Max passes: ')}${options.maxPasses}`, 'info');
 
 			this.checkCancelled();
