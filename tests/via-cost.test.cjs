@@ -87,6 +87,11 @@ for (const [name, input, expected] of [
 	['cleared', '', undefined],
 	['explicit 50', '50', 50],
 	['explicit 173', '173', 173],
+	['zero clamps to 1', '0', 1],
+	['below min clamps to 1', '-5', 1],
+	['above max clamps to 1000', '1001', 1000],
+	['decimal rounds to 51', '50.5', 51],
+	['non-numeric inherits', 'abc', undefined],
 ]) {
 	test(`custom Via Cost: ${name}`, async () => {
 		const body = await settingsRequest(customOptions(input));

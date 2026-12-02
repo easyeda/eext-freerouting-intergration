@@ -110,7 +110,7 @@
             </div>
             <div class="param-group">
                 <label class="param-label" data-i18n="via_costs_label">过孔成本 (via_costs) <span class="param-help" title="留空沿用路由器设置；数值越高越倾向少用过孔">ⓘ</span></label>
-                <input type="number" class="param-input" id="viaCosts" min="1" max="1000">
+                <input type="number" class="param-input" id="viaCosts" min="1" max="1000" placeholder="50">
             </div>
             <div class="param-group">
                 <label class="param-label" data-i18n="max_threads_label">最大线程数 (max_threads) <span class="param-help" title="并行布线的线程数">ⓘ</span></label>
@@ -277,13 +277,17 @@
         }
 
         function getOptions() {
-            var viaCosts = Number(document.getElementById('viaCosts').value);
+            var rawViaCosts = document.getElementById('viaCosts').value.trim();
+            var parsedViaCosts = Number(rawViaCosts);
+            var viaCosts = rawViaCosts !== '' && isFinite(parsedViaCosts)
+                ? Math.min(1000, Math.max(1, Math.round(parsedViaCosts)))
+                : undefined;
             return {
                 maxPasses: parseInt(dom.maxPasses.value) || 100,
                 enableJlcPostprocess: true,
                 autoDrc: document.getElementById('autoDrc').value === 'true',
                 routerSettings: {
-                    via_costs: Number.isInteger(viaCosts) && viaCosts >= 1 && viaCosts <= 1000 ? viaCosts : undefined,
+                    via_costs: viaCosts,
                     max_threads: parseInt(document.getElementById('maxThreads').value) || 4,
                     improvement_threshold: parseFloat(document.getElementById('improvementThreshold').value) || 0,
                     trace_pull_tight_accuracy: parseInt(document.getElementById('tracePullTightAccuracy').value) || 500,
