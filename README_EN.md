@@ -17,7 +17,7 @@ With this extension, you can directly push PCB files to the open-source auto-rou
 ## Important Notes
 
 - **System Requirements** - This extension requires EasyEDA Pro V3.2 or above.
-- **Existing routes are not preserved** - Each time auto-routing is executed, all existing traces and vias (unlocked) on the PCB will be cleared before importing FreeRouting results. To preserve manual routing, lock the corresponding traces and vias first.
+- **Preserve existing routes** - Enabled by default ("Preserve Existing Routing"): existing traces and vias (both locked and unlocked) are kept untouched, only unconnected nets are routed, and existing copper is never duplicated on SES import. To clear unlocked routes and re-route from scratch, disable "Preserve Existing Routing" in the Custom Auto Route panel.
 - **Refresh routing progress** - Since FreeRouting does not support the writing of incremental routing results, every time the canvas progress is refreshed, old data is cleared before new results are imported, resulting in a flickering effect on the canvas.
 
 ## Usage

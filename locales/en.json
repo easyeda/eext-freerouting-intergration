@@ -83,6 +83,7 @@
 	"start_ripup_label": "Start Ripup Costs <span class=\"param-help\" title=\"Starting cost for ripping up existing traces\">ⓘ</span>",
 	"automatic_neckdown_label": "Automatic Neckdown <span class=\"param-help\" title=\"Reduce trace width in narrow areas\">ⓘ</span>",
 	"allowed_via_types_label": "Allowed Via Types <span class=\"param-help\" title=\"Allow using different types of vias\">ⓘ</span>",
+	"preserve_existing_label": "Preserve Existing Routing <span class=\"param-help\" title=\"Keep existing traces and vias, only route unconnected nets\">ⓘ</span>",
 	"auto_drc_label": "Auto DRC <span class=\"param-help\" title=\"Run DRC automatically after routing\">ⓘ</span>",
 	"enabled": "Enabled",
 	"disabled": "Disabled",

@@ -3,7 +3,13 @@
  * 将 FreeRouting 布线结果导入到 PCB
  */
 
-import { base64ToFile } from '../utils/base64';
+import { base64ToFile, base64ToUtf8, utf8ToBase64 } from '../utils/base64';
+import { stripProtectedFromSes } from '../utils/specctra';
+
+export interface PreparedSesData {
+	sesBase64: string;
+	hasRoutes: boolean;
+}
 
 /**
  * SES 文件导入器类
@@ -38,6 +44,21 @@ export class SESImporter {
 			console.error('[FreeRouting] SES 文件导入错误:', error);
 			throw error;
 		}
+	}
+
+	/**
+	 * 校验并过滤 SES 数据：剔除 (type protect) 已有走线与过孔，避免导入时重复添加
+	 */
+	public static prepareSesForImport(sesBase64: unknown): PreparedSesData | null {
+		if (!SESImporter.isValidSesData(sesBase64)) {
+			return null;
+		}
+		const decoded = base64ToUtf8(sesBase64);
+		const { ses, hasRoutes } = stripProtectedFromSes(decoded);
+		return {
+			sesBase64: ses === decoded ? sesBase64 : utf8ToBase64(ses),
+			hasRoutes,
+		};
 	}
 
 	/**

@@ -137,6 +137,10 @@
                 <select class="param-input" id="allowedViaTypes"><option value="true" data-i18n-text="allowed"></option><option value="false" data-i18n-text="forbidden"></option></select>
             </div>
             <div class="param-group">
+                <label class="param-label" data-i18n="preserve_existing_label">保留已有布线 <span class="param-help" title="保留未锁定已有走线和过孔，仅对未连接网络布线">ⓘ</span></label>
+                <select class="param-input" id="preserveExistingRouting"><option value="true" data-i18n-text="enabled"></option><option value="false" data-i18n-text="disabled"></option></select>
+            </div>
+            <div class="param-group">
                 <label class="param-label" data-i18n="auto_drc_label">完成后自动 DRC <span class="param-help" title="布线完成后自动执行设计规则检查">ⓘ</span></label>
                 <select class="param-input" id="autoDrc"><option value="true" data-i18n-text="enabled"></option><option value="false" data-i18n-text="disabled"></option></select>
             </div>
@@ -285,6 +289,7 @@
             return {
                 maxPasses: parseInt(dom.maxPasses.value) || 100,
                 enableJlcPostprocess: true,
+                preserveExistingRouting: document.getElementById('preserveExistingRouting').value !== 'false',
                 autoDrc: document.getElementById('autoDrc').value === 'true',
                 routerSettings: {
                     via_costs: viaCosts,

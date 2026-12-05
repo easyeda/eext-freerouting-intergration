@@ -49,13 +49,14 @@ export function base64ToFile(base64: string, filename: string): File {
  * @param buffer - ArrayBuffer
  * @returns Base64 编码的字符串
  */
-export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+export function arrayBufferToBase64(buffer: ArrayBufferLike): string {
 	const bytes = new Uint8Array(buffer);
-	let binary = '';
-	for (let i = 0; i < bytes.byteLength; i++) {
-		binary += String.fromCharCode(bytes[i]);
+	const CHUNK = 0x8000;
+	const parts: string[] = [];
+	for (let i = 0; i < bytes.byteLength; i += CHUNK) {
+		parts.push(String.fromCharCode(...bytes.subarray(i, i + CHUNK)));
 	}
-	return btoa(binary);
+	return btoa(parts.join(''));
 }
 
 /**
@@ -70,4 +71,22 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
 		bytes[i] = binaryString.charCodeAt(i);
 	}
 	return bytes.buffer;
+}
+
+/**
+ * 将 Base64 字符串解码为 UTF-8 文本
+ * @param base64 - Base64 编码的字符串
+ * @returns UTF-8 文本
+ */
+export function base64ToUtf8(base64: string): string {
+	return new TextDecoder('utf-8').decode(base64ToArrayBuffer(base64));
+}
+
+/**
+ * 将 UTF-8 文本编码为 Base64 字符串
+ * @param text - UTF-8 文本
+ * @returns Base64 编码的字符串
+ */
+export function utf8ToBase64(text: string): string {
+	return arrayBufferToBase64(new TextEncoder().encode(text).buffer);
 }
